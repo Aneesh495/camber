@@ -11,7 +11,13 @@ compile:
 
 lint:
 	@echo "=== Linting Bicep Source Files ==="
-	@find bicep -name "*.bicep" -exec $(BICEP) lint {} +
+	@# bicep lint accepts a single input file, so lint each file separately
+	@# and fail the target if any of them reports an error.
+	@status=0; \
+	for f in $$(find bicep -name "*.bicep" | sort); do \
+		$(BICEP) lint "$$f" || { echo "lint failed: $$f"; status=1; }; \
+	done; \
+	exit $$status
 
 test:
 	@echo "=== Running Test Suites ==="
