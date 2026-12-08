@@ -3,7 +3,10 @@ Unit and integration tests for Bicep template compilation and ARM JSON generatio
 """
 
 from pathlib import Path
+import subprocess
+import tempfile
 import unittest
+from unittest.mock import patch
 
 from engine.compiler import BicepCompiler
 
@@ -68,6 +71,21 @@ class TestBicepCompilation(unittest.TestCase):
         for p_file in files:
             res = self.compiler.compile_file(p_file, retain_output=False)
             self.assertTrue(res.success, f"Compilation failed for {p_file.name}: {res.stderr}")
+
+
+class TestGeneratedArtifact(unittest.TestCase):
+    def test_zero_exit_requires_a_readable_json_object(self):
+        for output, expected in [(None, False), ("not JSON", False), ("[]", False), ("{}", True)]:
+            with self.subTest(output=output), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                source = root / "sample.bicep"
+                if output is not None:
+                    source.with_suffix(".json").write_text(output, encoding="utf-8")
+                with patch("engine.compiler.subprocess.run", return_value=subprocess.CompletedProcess([], 0, "", "")):
+                    result = BicepCompiler(root_dir=root).compile_file(source)
+                self.assertEqual(result.success, expected)
+                if not expected:
+                    self.assertIn("Failed to read generated ARM JSON", result.stderr)
 
 
 if __name__ == "__main__":
