@@ -92,12 +92,15 @@ class BicepCompiler:
         duration_ms = (time.perf_counter() - start_time) * 1000.0
 
         arm_content: Optional[Dict] = None
-        if proc.returncode == 0 and target_path and target_path.exists():
+        if proc.returncode == 0:
             try:
-                with open(target_path, "r", encoding="utf-8") as f:
-                    arm_content = json.load(f)
-            except Exception as e:
-                proc.stderr += f"\nFailed to parse generated ARM JSON: {e}"
+                with target_path.open(encoding="utf-8") as f:
+                    payload = json.load(f)
+                if not isinstance(payload, dict):
+                    raise ValueError("expected an ARM JSON object")
+                arm_content = payload
+            except (OSError, ValueError) as e:
+                proc.stderr += f"\nFailed to read generated ARM JSON: {e}"
 
         if not retain_output and target_path and target_path.exists():
             try:
@@ -114,7 +117,7 @@ class BicepCompiler:
         return CompilationResult(
             source_path=file_path,
             target_path=target_path if retain_output else None,
-            success=(proc.returncode == 0),
+            success=(proc.returncode == 0 and arm_content is not None),
             duration_ms=duration_ms,
             stdout=proc.stdout,
             stderr=proc.stderr,
