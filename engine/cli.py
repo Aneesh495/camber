@@ -246,6 +246,13 @@ def cmd_verify(args: argparse.Namespace) -> int:
     return 0
 
 
+def positive_concurrency(value: str) -> int:
+    count = int(value)
+    if count < 1:
+        raise argparse.ArgumentTypeError("must be at least 1")
+    return count
+
+
 def main():
     parser = argparse.ArgumentParser(
         prog="camber",
@@ -263,7 +270,7 @@ def main():
 
     # simulate
     p_sim = subparsers.add_parser("simulate", help="Run discrete-event ARM deployment simulation")
-    p_sim.add_argument("--concurrency", type=int, default=20, help="Max concurrent deployment tasks")
+    p_sim.add_argument("--concurrency", type=positive_concurrency, default=20, help="Max concurrent deployment tasks")
     p_sim.add_argument("--throttle-rate", type=float, default=0.05, help="Simulated 429 throttle rate (0.0 - 1.0)")
     p_sim.add_argument("--failure-rate", type=float, default=0.02, help="Simulated transient failure rate (0.0 - 1.0)")
     p_sim.add_argument("--seed", type=int, default=42, help="Random seed for simulation repeatability")
@@ -279,7 +286,7 @@ def main():
 
     # verify
     p_verify = subparsers.add_parser("verify", help="Execute all verification gates in succession")
-    p_verify.add_argument("--concurrency", type=int, default=20)
+    p_verify.add_argument("--concurrency", type=positive_concurrency, default=20)
     p_verify.add_argument("--throttle-rate", type=float, default=0.05)
     p_verify.add_argument("--failure-rate", type=float, default=0.02)
     p_verify.add_argument("--seed", type=int, default=42)
