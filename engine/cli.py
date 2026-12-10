@@ -102,6 +102,9 @@ def cmd_compile(args: argparse.Namespace) -> int:
     print(f" {CYAN}Compiling Bicep modules with {version_info}...{RESET}\n")
     bicep_dir = Path("bicep")
     summary = compiler.compile_all(bicep_dir)
+    if summary.total_files == 0:
+        print(f"{RED}No Bicep source files found under {bicep_dir}.{RESET}", file=sys.stderr)
+        return 1
 
     # Calculate lines of code across all bicep files
     parser = BicepASTParser()
