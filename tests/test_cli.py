@@ -5,6 +5,8 @@ Integration tests verifying execution and output formatting of the Camber CLI.
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
+from unittest.mock import patch
 import unittest
 
 
@@ -36,6 +38,24 @@ class TestCamberCLI(unittest.TestCase):
         self.assertIn("audit", proc.stdout)
         self.assertIn("carbon", proc.stdout)
         self.assertIn("verify", proc.stdout)
+
+    def test_compile_rejects_missing_source_files(self):
+        from engine.cli import cmd_compile
+
+        from contextlib import redirect_stderr, redirect_stdout
+        from io import StringIO
+        import os
+
+        with tempfile.TemporaryDirectory() as empty:
+            previous = Path.cwd()
+            try:
+                os.chdir(empty)
+                with patch("engine.cli.BicepCompiler.check_installed", return_value=(True, "test compiler")):
+                    with redirect_stderr(StringIO()) as errors, redirect_stdout(StringIO()):
+                        self.assertEqual(cmd_compile(None), 1)
+                self.assertIn("No Bicep source files", errors.getvalue())
+            finally:
+                os.chdir(previous)
 
     def test_cli_graph(self):
         """Verify graph subcommand computes stages and returns 0."""
