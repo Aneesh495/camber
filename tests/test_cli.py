@@ -71,6 +71,22 @@ class TestCamberCLI(unittest.TestCase):
         self.assertIn("DISCRETE-EVENT SIMULATION GANTT TIMELINE", proc.stdout)
         self.assertIn("Total Simulated Deployment Time", proc.stdout)
 
+    def test_cli_rejects_invalid_simulation_rates(self):
+        for command in ("simulate", "verify"):
+            for flag in ("--throttle-rate", "--failure-rate"):
+                for value in ("-0.01", "1.01", "nan", "inf"):
+                    with self.subTest(command=command, flag=flag, value=value):
+                        proc = self._run_cli(command, f"{flag}={value}")
+                        self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+                        self.assertIn("probability between 0 and 1", proc.stderr)
+                        self.assertNotIn("GATE 1", proc.stdout)
+                        self.assertNotIn("Running discrete-event simulation", proc.stdout)
+
+    def test_cli_accepts_simulation_rate_endpoints(self):
+        proc = self._run_cli("simulate", "--throttle-rate", "1", "--failure-rate", "0")
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn("Total Simulated Deployment Time", proc.stdout)
+
     def test_cli_audit(self):
         """Verify audit subcommand evaluates security policies."""
         proc = self._run_cli("audit")
