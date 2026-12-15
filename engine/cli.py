@@ -256,6 +256,16 @@ def positive_concurrency(value: str) -> int:
     return count
 
 
+def probability(value: str) -> float:
+    try:
+        rate = float(value)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError("expected a probability between 0 and 1") from error
+    if not 0.0 <= rate <= 1.0:
+        raise argparse.ArgumentTypeError("expected a probability between 0 and 1")
+    return rate
+
+
 def main():
     parser = argparse.ArgumentParser(
         prog="camber",
@@ -274,8 +284,8 @@ def main():
     # simulate
     p_sim = subparsers.add_parser("simulate", help="Run discrete-event ARM deployment simulation")
     p_sim.add_argument("--concurrency", type=positive_concurrency, default=20, help="Max concurrent deployment tasks")
-    p_sim.add_argument("--throttle-rate", type=float, default=0.05, help="Simulated 429 throttle rate (0.0 - 1.0)")
-    p_sim.add_argument("--failure-rate", type=float, default=0.02, help="Simulated transient failure rate (0.0 - 1.0)")
+    p_sim.add_argument("--throttle-rate", type=probability, default=0.05, help="Simulated 429 throttle rate (0.0 - 1.0)")
+    p_sim.add_argument("--failure-rate", type=probability, default=0.02, help="Simulated transient failure rate (0.0 - 1.0)")
     p_sim.add_argument("--seed", type=int, default=42, help="Random seed for simulation repeatability")
     p_sim.set_defaults(func=cmd_simulate)
 
@@ -290,8 +300,8 @@ def main():
     # verify
     p_verify = subparsers.add_parser("verify", help="Execute all verification gates in succession")
     p_verify.add_argument("--concurrency", type=positive_concurrency, default=20)
-    p_verify.add_argument("--throttle-rate", type=float, default=0.05)
-    p_verify.add_argument("--failure-rate", type=float, default=0.02)
+    p_verify.add_argument("--throttle-rate", type=probability, default=0.05)
+    p_verify.add_argument("--failure-rate", type=probability, default=0.02)
     p_verify.add_argument("--seed", type=int, default=42)
     p_verify.set_defaults(func=cmd_verify)
 
