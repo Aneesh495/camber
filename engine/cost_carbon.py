@@ -139,10 +139,19 @@ class CloudEconomicsEngine:
             regional_breakdown[loc]["energy_kwh"] = round(regional_breakdown[loc]["energy_kwh"], 2)
 
         recommendations = []
-        high_carbon_regions = [loc for loc, data in regional_breakdown.items() if REGIONAL_GRID_CARBON_INTENSITY.get(loc, 0.0) > 350.0]
-        if high_carbon_regions:
+        destinations = ("switzerlandnorth", "swedencentral")
+        for location in sorted(regional_breakdown):
+            source_intensity = REGIONAL_GRID_CARBON_INTENSITY.get(location, 0.0)
+            if source_intensity <= 350.0:
+                continue
+            comparisons = []
+            for destination in destinations:
+                target_intensity = REGIONAL_GRID_CARBON_INTENSITY[destination]
+                reduction = 100 * (1 - target_intensity / source_intensity)
+                comparisons.append(f"{reduction:.1f}% to {destination}")
             recommendations.append(
-                f"Workloads in high carbon intensity grids ({', '.join(high_carbon_regions)}) can reduce emissions up to 90% by shifting non-latency-sensitive batch workloads to switzerlandnorth (28 gCO2e/kWh) or swedencentral (42 gCO2e/kWh)."
+                f"{location}: {', '.join(comparisons)} lower grid emissions "
+                "(equal-electricity grid estimate; not a whole-workload forecast)."
             )
 
         return ArchitectureSustainabilityReport(
