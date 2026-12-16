@@ -100,6 +100,9 @@ class TestCamberCLI(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, f"Error: {proc.stderr}")
         self.assertIn("REGIONAL CLOUD ECONOMICS & GRID CARBON FOOTPRINT", proc.stdout)
         self.assertIn("Total Monthly OPEX", proc.stdout)
+        self.assertIn("eastus: 93.2% to switzerlandnorth, 89.8% to swedencentral", proc.stdout)
+        self.assertIn("westeurope: 92.5% to switzerlandnorth, 88.8% to swedencentral", proc.stdout)
+        self.assertIn("equal-electricity grid estimate", proc.stdout)
 
 
 if __name__ == "__main__":
