@@ -82,8 +82,15 @@ class TestCamberCLI(unittest.TestCase):
                         self.assertNotIn("GATE 1", proc.stdout)
                         self.assertNotIn("Running discrete-event simulation", proc.stdout)
 
-    def test_cli_accepts_simulation_rate_endpoints(self):
+    def test_cli_never_treats_permanent_throttling_as_success(self):
         proc = self._run_cli("simulate", "--throttle-rate", "1", "--failure-rate", "0")
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        self.assertIn("0/25", proc.stdout)
+        self.assertNotIn("25/25", proc.stdout)
+        self.assertIn("Simulated HTTP 429 Responses", proc.stdout)
+
+    def test_cli_accepts_zero_fault_rates(self):
+        proc = self._run_cli("simulate", "--throttle-rate", "0", "--failure-rate", "0")
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         self.assertIn("Total Simulated Deployment Time", proc.stdout)
 
