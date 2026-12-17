@@ -177,7 +177,7 @@ def cmd_simulate(args: argparse.Namespace) -> int:
     print(f" {BOLD}Simulation Key Statistics:{RESET}")
     print(f"   * Total Simulated Deployment Time: {BOLD}{res.total_virtual_time_seconds:.1f}s{RESET}")
     print(f"   * Resources Successfully Provisioned: {GREEN}{res.completed_resources}/{len(dag.nodes)}{RESET}")
-    print(f"   * Transient 429 Throttles Recovered: {YELLOW}{res.total_throttles}{RESET}")
+    print(f"   * Simulated HTTP 429 Responses: {YELLOW}{res.total_throttles}{RESET}")
     print(f"   * Transient Provider Retries Handled: {YELLOW}{res.total_retries}{RESET}")
     print(f"   * Unrecoverable Failures: {RED if res.failed_resources > 0 else GREEN}{res.failed_resources}{RESET}")
     print("")

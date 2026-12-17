@@ -151,12 +151,20 @@ class ARMDeploymentSimulator:
 
                 # Simulate transient throttle (HTTP 429)
                 is_throttled = self.rng.random() < self.config.throttle_probability
-                if is_throttled and rec.retry_count < self.config.max_retry_attempts:
-                    rec.status = "THROTTLED"
+                if is_throttled:
                     rec.throttle_count += 1
                     total_throttles += 1
                     active_jobs -= 1
+                    log_event(current_time, "HTTP_429_THROTTLED", candidate_id)
+                    if rec.retry_count >= self.config.max_retry_attempts:
+                        rec.status = "FAILED"
+                        rec.end_time = current_time
+                        rec.failure_reason = "HTTP 429 retry limit reached"
+                        failed.add(candidate_id)
+                        log_event(current_time, "TERMINAL_FAILURE", candidate_id)
+                        continue
 
+                    rec.status = "THROTTLED"
                     backoff = min(
                         self.config.max_backoff_seconds,
                         self.config.base_backoff_seconds * (2 ** rec.retry_count),
@@ -165,7 +173,6 @@ class ARMDeploymentSimulator:
                         backoff += self.rng.uniform(0.1, 1.0)
                     retry_time = current_time + backoff
                     rec.retry_count += 1
-                    log_event(current_time, "HTTP_429_THROTTLED", candidate_id)
 
                     heapq.heappush(
                         event_queue,
