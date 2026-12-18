@@ -5,6 +5,7 @@ and sustainability metrics across continental Azure zones.
 """
 
 from dataclasses import dataclass, field
+import math
 from typing import Dict, List, Optional, Tuple
 
 
@@ -84,6 +85,8 @@ class CloudEconomicsEngine:
     HOURS_PER_MONTH = 730.0
 
     def __init__(self, pue: float = AZURE_DATACENTER_PUE):
+        if not math.isfinite(pue) or pue < 1.0:
+            raise ValueError("PUE must be finite and at least 1.0")
         self.pue = pue
 
     def evaluate_resource(

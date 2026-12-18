@@ -42,6 +42,13 @@ class TestCostCarbon(unittest.TestCase):
         # Monthly cost = 2 * 0.348 * 730 = $508.08
         self.assertAlmostEqual(profile.monthly_cost_usd, 508.08, delta=1.0)
 
+    def test_impossible_power_usage_effectiveness_is_rejected(self):
+        for pue in (0.99, 0.0, -1.0, float("inf"), float("nan")):
+            with self.subTest(pue=pue), self.assertRaisesRegex(ValueError, "PUE"):
+                CloudEconomicsEngine(pue=pue)
+        ideal = CloudEconomicsEngine(pue=1.0)
+        self.assertEqual(ideal.evaluate_resource("x", "X", "Compute", "eastus").monthly_energy_kwh, 116.8)
+
     def test_generate_report_recommendations(self):
         """Verify sustainability report generates recommendations when high carbon regions are present."""
         p_east = self.engine.evaluate_resource(
